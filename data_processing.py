@@ -6,6 +6,7 @@ FAULT_PATTERN = r"c*\d?\+?[nwdxgeV!]"
 def load_points(points_path, matches_path):
     points = pd.read_csv(points_path, low_memory=False)
     matches = pd.read_csv(matches_path, low_memory=False)
+    points = points.drop_duplicates(["match_id", "Pt"])
 
     matches = matches[(matches["Player 1"].astype(str).str.len() > 1) &
              (matches["Player 2"].astype(str).str.len() > 1)]
@@ -25,7 +26,11 @@ def load_points(points_path, matches_path):
     df["is_double"] = second_fault
     df["second_in"] = np.where(has_second,(~second_fault).astype(float), np.nan)
 
-    return df[["match_id", "Pt", "server", "first_in", "second_in","is_double", "server_won"]]
+    df = df.rename(columns={"Gm#": "game", "Pts": "score"})
+    df["tiebreak"] = (df["Gm1"] == 6) & (df["Gm2"] == 6)
+
+    return df[["match_id", "Pt", "game", "score", "tiebreak", "server",
+               "first_in", "second_in", "is_double", "server_won"]]
 
 def count_serves(df):
     f = pd.DataFrame({
